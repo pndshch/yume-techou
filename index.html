@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>夢手帳 | Pinda Lab</title>
+<meta name="description" content="夢日記をつけて、夢に現れた象徴を自動で読み解く夢手帳。音声入力・カレンダー・統計付き。データは端末ローカルに保存。">
+<meta property="og:title" content="夢手帳 — Dream Journal">
+<meta property="og:description" content="起き抜けの記憶を残す。象徴を読み解く。">
+<meta property="og:url" content="https://pndshch.github.io/yume-techou/">
+<meta name="theme-color" content="#0a0a1f">
+<style>
+:root{
+  --bg:#0a0a1f;
+  --card:rgba(30,27,75,0.55);
+  --card-2:rgba(45,38,95,0.4);
+  --card-strong:rgba(45,38,95,0.85);
+  --border:rgba(167,139,250,0.28);
+  --border-strong:rgba(167,139,250,0.6);
+  --accent:#a78bfa;
+  --accent-2:#c4b5fd;
+  --gold:#fbbf24;
+  --gold-soft:#fde047;
+  --text:#e6e3f0;
+  --text-dim:#a78bfa;
+  --text-fade:#6b6585;
+  --good:#34d399;
+  --bad:#f87171;
+  --pink:#f472b6;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:hidden}
+body{
+  background:
+    radial-gradient(2px 2px at 12% 18%,rgba(255,255,255,0.5),transparent 50%),
+    radial-gradient(1px 1px at 38% 70%,rgba(255,255,255,0.4),transparent 50%),
+    radial-gradient(1.5px 1.5px at 64% 22%,rgba(255,255,255,0.5),transparent 50%),
+    radial-gradient(1px 1px at 82% 50%,rgba(255,255,255,0.4),transparent 50%),
+    radial-gradient(1.5px 1.5px at 25% 88%,rgba(255,255,255,0.4),transparent 50%),
+    radial-gradient(1px 1px at 92% 78%,rgba(255,255,255,0.4),transparent 50%),
+    radial-gradient(ellipse at top,#1a1849 0%,#0a0a2a 60%,#000 100%);
+  background-attachment:fixed;
+  color:var(--text);
+  font-family:'Hiragino Maru Gothic ProN','M PLUS Rounded 1c',system-ui,sans-serif;
+  min-height:100vh;
+  padding:14px 12px 100px;
+  user-select:none;
+}
+.container{max-width:720px;margin:0 auto}
+
+/* topbar */
+.topbar{display:flex;justify-content:space-between;align-items:center;color:var(--text-dim);font-size:12px;margin-bottom:10px}
+.topbar a{color:var(--text-dim);text-decoration:none;font-family:system-ui,sans-serif}
+.lang-switch{display:flex;gap:2px;background:rgba(22,27,34,0.9);border:1px solid var(--border);border-radius:8px;padding:3px}
+.lang-btn{background:transparent;border:none;color:var(--accent);font-size:11px;font-weight:600;padding:4px 8px;border-radius:5px;cursor:pointer;font-family:system-ui,sans-serif}
+.lang-btn.active{background:var(--gold);color:#1a1849}
+
+/* brand */
+.brand{text-align:center;margin-bottom:14px}
+.brand-title{font-size:28px;font-weight:700;background:linear-gradient(135deg,#fbbf24,#fde047,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:4px}
+.brand-sub{color:var(--text-dim);font-size:11px;margin-top:4px;letter-spacing:1.5px;font-family:system-ui,sans-serif}
+
+/* tabs */
+.tabs{display:flex;gap:4px;margin-bottom:14px;background:rgba(0,0,0,0.45);padding:4px;border-radius:14px;border:1px solid var(--border)}
+.tab{flex:1;padding:10px 6px;text-align:center;color:var(--text-dim);border-radius:10px;cursor:pointer;font-size:12px;font-weight:700;letter-spacing:1px;transition:all 0.15s}
+.tab.active{background:linear-gradient(135deg,rgba(251,191,36,0.25),rgba(245,158,11,0.12));color:var(--gold)}
+.tab .ic{display:block;font-size:18px;line-height:1;margin-bottom:3px}
+
+/* panels */
+.panel{display:none}
+.panel.active{display:block;animation:fade 0.25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* shared */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;backdrop-filter:blur(4px)}
+label{display:block;color:var(--text-dim);font-size:11px;letter-spacing:1px;margin-bottom:6px;font-weight:700}
+input[type="text"],input[type="date"],textarea{
+  width:100%;background:rgba(0,0,0,0.4);border:1px solid var(--border);color:#fff;
+  border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit;outline:none;color-scheme:dark;
+}
+input:focus,textarea:focus{border-color:var(--gold)}
+textarea{min-height:140px;resize:vertical;line-height:1.6}
+
+/* record panel */
+.date-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.date-row input[type="date"]{flex:1}
+.quick-date{display:flex;gap:4px}
+.quick-date button{padding:6px 10px;font-size:11px;background:rgba(167,139,250,0.15);border:1px solid var(--border);color:var(--accent);border-radius:8px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.quick-date button.active{background:var(--gold);color:#1a1849;border-color:var(--gold)}
+
+.mood-row{display:flex;gap:6px;margin:6px 0}
+.mood{flex:1;padding:10px 4px;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:10px;text-align:center;cursor:pointer;font-size:11px;color:var(--text-dim);transition:all 0.15s}
+.mood .e{display:block;font-size:24px;line-height:1;margin-bottom:3px;filter:grayscale(0.3)}
+.mood.active{background:rgba(251,191,36,0.18);border-color:var(--gold);color:var(--gold)}
+.mood.active .e{filter:none;transform:scale(1.15)}
+
+.text-wrap{position:relative}
+.mic-btn{
+  position:absolute;right:8px;bottom:8px;width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(135deg,#7c3aed,#a855f7);border:none;color:#fff;cursor:pointer;
+  font-size:18px;box-shadow:0 4px 12px rgba(124,58,237,0.4);
+}
+.mic-btn:disabled{background:#3b3550;cursor:not-allowed;box-shadow:none}
+.mic-btn.recording{background:linear-gradient(135deg,#ef4444,#dc2626);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.5)}50%{box-shadow:0 0 0 10px rgba(239,68,68,0)}}
+.mic-hint{font-size:10px;color:var(--text-fade);margin-top:4px;text-align:right;font-family:system-ui,sans-serif}
+
+.flag-row{display:flex;gap:8px;margin:10px 0}
+.flag{flex:1;padding:8px;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-dim)}
+.flag .box{width:18px;height:18px;border:2px solid var(--accent);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:13px;color:transparent}
+.flag.on{background:rgba(251,191,36,0.15);border-color:var(--gold);color:var(--gold)}
+.flag.on .box{background:var(--gold);border-color:var(--gold);color:#1a1849}
+
+.tag-input-row{display:flex;gap:6px;margin-bottom:8px}
+.tag-input-row input{flex:1}
+.tag-input-row button{padding:0 14px;background:rgba(167,139,250,0.15);border:1px solid var(--border);color:var(--accent);border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px}
+.tags-area{display:flex;flex-wrap:wrap;gap:5px;min-height:24px}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:rgba(167,139,250,0.18);border:1px solid var(--border);color:var(--accent-2);border-radius:14px;font-size:12px;cursor:pointer}
+.tag .x{font-size:14px;line-height:1;color:var(--text-fade)}
+.tag-suggest{font-size:11px;color:var(--text-fade);margin-top:6px;font-family:system-ui,sans-serif}
+.tag-sug-chip{display:inline-block;margin:3px 3px 0 0;padding:3px 8px;border:1px dashed var(--border);border-radius:12px;color:var(--text-dim);cursor:pointer;font-size:11px}
+
+.save-btn{width:100%;padding:14px;background:linear-gradient(135deg,#fbbf24,#f59e0b);border:none;color:#1a1849;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:2px;margin-top:8px;box-shadow:0 4px 16px rgba(251,191,36,0.25)}
+.save-btn:active{transform:translateY(1px)}
+.save-btn.secondary{background:rgba(167,139,250,0.2);color:var(--accent);box-shadow:none}
+
+/* live preview */
+.live-preview{margin-top:10px;padding:12px;background:rgba(15,12,40,0.7);border:1px dashed var(--border);border-radius:12px;display:none}
+.live-preview.show{display:block;animation:fade 0.3s}
+.live-preview h4{font-size:11px;color:var(--gold);letter-spacing:2px;margin-bottom:8px}
+.live-preview .lp-chip{display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:12px;font-size:11px;background:rgba(251,191,36,0.18);color:var(--gold-soft);border:1px solid rgba(251,191,36,0.4)}
+
+/* list panel */
+.search-wrap{position:relative;margin-bottom:10px}
+.search-wrap input{padding-right:36px}
+.search-wrap::before{content:"🔍";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:14px;opacity:0.6}
+.filter-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.filter{padding:5px 11px;background:rgba(0,0,0,0.4);border:1px solid var(--border);color:var(--text-dim);border-radius:14px;font-size:11px;cursor:pointer;font-family:system-ui,sans-serif}
+.filter.on{background:rgba(251,191,36,0.18);border-color:var(--gold);color:var(--gold)}
+
+.entry-list{display:flex;flex-direction:column;gap:8px}
+.entry-item{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 13px;cursor:pointer;
+  display:flex;gap:10px;align-items:flex-start;transition:all 0.15s;
+}
+.entry-item:active{transform:scale(0.98)}
+.entry-item:hover{border-color:var(--border-strong)}
+.entry-mood{font-size:24px;line-height:1;flex-shrink:0}
+.entry-body{flex:1;min-width:0}
+.entry-date{font-size:11px;color:var(--text-dim);font-family:system-ui,sans-serif;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.entry-title{font-size:14px;font-weight:700;color:var(--text);margin:2px 0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+.entry-excerpt{font-size:12px;color:var(--text-dim);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.entry-meta{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.entry-meta .mini{font-size:9px;padding:2px 6px;border-radius:8px;background:rgba(167,139,250,0.15);color:var(--accent-2);font-family:system-ui,sans-serif}
+.entry-meta .mini.lucid{background:rgba(251,191,36,0.2);color:var(--gold)}
+.entry-meta .mini.recur{background:rgba(244,114,182,0.18);color:var(--pink)}
+
+.empty{text-align:center;padding:40px 20px;color:var(--text-fade);font-size:13px;line-height:1.7}
+.empty .big{font-size:48px;margin-bottom:14px;display:block;opacity:0.6}
+
+/* calendar */
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cal-head button{background:rgba(167,139,250,0.15);border:1px solid var(--border);color:var(--accent);border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;font-size:14px}
+.cal-title{font-size:16px;font-weight:700;color:var(--gold);font-family:system-ui,sans-serif}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-dow{text-align:center;font-size:10px;color:var(--text-dim);padding:4px 0;font-family:system-ui,sans-serif;letter-spacing:1px}
+.cal-dow.sun{color:#f87171}.cal-dow.sat{color:#60a5fa}
+.cal-cell{aspect-ratio:1;background:rgba(0,0,0,0.25);border:1px solid rgba(167,139,250,0.12);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:13px;color:var(--text);position:relative;transition:all 0.15s;font-family:system-ui,sans-serif}
+.cal-cell.empty{background:transparent;border:none;cursor:default;color:transparent}
+.cal-cell.today{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.cal-cell.has{background:linear-gradient(160deg,rgba(167,139,250,0.4),rgba(251,191,36,0.15));border-color:var(--border-strong);font-weight:700}
+.cal-cell.has .dot{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.cal-cell.has.lucid .dot{background:var(--gold-soft);box-shadow:0 0 6px var(--gold)}
+.cal-cell:active{transform:scale(0.92)}
+
+/* stats */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.stat-cell{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+.stat-cell .big{font-size:28px;font-weight:800;color:var(--gold);font-family:system-ui,sans-serif;line-height:1.1}
+.stat-cell .lbl{font-size:11px;color:var(--text-dim);margin-top:4px;letter-spacing:1px}
+.stat-cell .sub{font-size:10px;color:var(--text-fade);margin-top:2px;font-family:system-ui,sans-serif}
+
+.bar-chart{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.bar-lbl{flex:0 0 auto;min-width:80px;color:var(--text);display:flex;align-items:center;gap:4px}
+.bar-lbl .ic{font-size:14px}
+.bar-track{flex:1;height:18px;background:rgba(0,0,0,0.3);border-radius:6px;overflow:hidden;position:relative}
+.bar-fill{height:100%;background:linear-gradient(90deg,#a78bfa,#fbbf24);border-radius:6px;transition:width 0.4s}
+.bar-num{flex:0 0 auto;font-size:11px;color:var(--text-dim);font-family:system-ui,sans-serif;min-width:24px;text-align:right}
+
+.mood-chart{display:flex;gap:4px;height:80px;align-items:flex-end;margin-top:8px}
+.mood-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text-dim);font-size:11px}
+.mood-bar .col{width:100%;background:linear-gradient(180deg,var(--gold),#7c3aed);border-radius:5px 5px 0 0;min-height:4px;transition:height 0.4s}
+.mood-bar .e{font-size:18px}
+.mood-bar .n{font-size:10px;font-family:system-ui,sans-serif}
+
+/* modal */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);
+  z-index:200;display:none;align-items:center;justify-content:center;padding:14px;
+}
+.modal-bg.show{display:flex;animation:fade 0.2s}
+.modal{
+  background:linear-gradient(160deg,#1e1b4b,#0c0a2e);border:1px solid var(--border-strong);
+  border-radius:16px;padding:18px;max-width:680px;width:100%;max-height:90vh;overflow-y:auto;position:relative;
+}
+.modal-close{position:absolute;top:10px;right:10px;width:32px;height:32px;background:rgba(0,0,0,0.4);border:1px solid var(--border);color:var(--text-dim);border-radius:50%;font-size:18px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center}
+.modal-title{font-size:16px;color:var(--gold);font-weight:700;margin-bottom:4px;letter-spacing:1px;padding-right:40px}
+.modal-date{font-size:11px;color:var(--text-dim);margin-bottom:14px;font-family:system-ui,sans-serif}
+.modal-text{font-size:14px;line-height:1.8;color:var(--text);white-space:pre-wrap;word-break:break-word;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;margin-bottom:14px}
+.modal-text mark{background:rgba(251,191,36,0.25);color:var(--gold-soft);padding:1px 3px;border-radius:3px;text-decoration:underline;text-decoration-color:rgba(251,191,36,0.5);cursor:pointer}
+
+.sym-section{margin-bottom:14px}
+.sym-section-title{font-size:11px;color:var(--gold);letter-spacing:2px;margin-bottom:8px}
+.sym-list{display:flex;flex-direction:column;gap:8px}
+.sym-card{background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.sym-card-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sym-card-ic{font-size:22px}
+.sym-card-name{font-size:14px;font-weight:700;color:var(--accent-2)}
+.sym-card-mean{font-size:12px;color:var(--text-dim);line-height:1.6}
+
+.modal-actions{display:flex;gap:8px;margin-top:14px}
+.modal-actions button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(167,139,250,0.15);color:var(--accent);cursor:pointer;font-family:inherit;font-size:13px}
+.modal-actions .danger{background:rgba(248,113,113,0.15);color:var(--bad);border-color:rgba(248,113,113,0.4)}
+
+/* settings */
+.settings-row{display:flex;gap:8px;margin-top:10px}
+.settings-row button{flex:1;padding:10px;background:rgba(0,0,0,0.3);border:1px solid var(--border);color:var(--accent);border-radius:10px;cursor:pointer;font-family:inherit;font-size:12px}
+.settings-tip{font-size:11px;color:var(--text-fade);line-height:1.6;margin-top:8px;font-family:system-ui,sans-serif}
+
+/* symbol dictionary modal */
+.dict-search{margin-bottom:10px}
+.dict-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.dict-item{background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:9px;text-align:center;cursor:pointer;transition:all 0.15s}
+.dict-item:hover{border-color:var(--border-strong)}
+.dict-item .ic{font-size:22px;line-height:1;margin-bottom:3px}
+.dict-item .nm{font-size:12px;font-weight:700;color:var(--text)}
+.dict-item .en{font-size:9px;color:var(--text-fade);font-family:system-ui,sans-serif;margin-top:1px}
+
+/* dict open button */
+.dict-link{display:block;text-align:center;margin:10px 0;padding:10px;background:rgba(0,0,0,0.3);border:1px dashed var(--border);border-radius:10px;color:var(--accent);font-size:12px;cursor:pointer;font-family:inherit}
+
+/* footer */
+.footer{text-align:center;color:var(--text-fade);font-size:11px;margin-top:30px;font-family:system-ui,sans-serif;line-height:1.7}
+.footer a{color:var(--text-dim);text-decoration:none}
+
+/* toast */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:rgba(251,191,36,0.95);color:#1a1849;padding:10px 18px;border-radius:24px;font-size:13px;font-weight:700;z-index:300;opacity:0;pointer-events:none;transition:opacity 0.3s}
+.toast.show{opacity:1}
+
+/* small */
+@media (max-width:380px){
+  .brand-title{font-size:24px}
+  .tab{font-size:11px;padding:8px 4px}
+  .mood{font-size:10px}
+  .mood .e{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div class="lang-switch">
+  <button class="lang-btn active" data-lang="ja">JA</button>
+  <button class="lang-btn" data-lang="en">EN</button>
+</div>
+
+<div class="container">
+  <div class="topbar">
+    <a href="https://pndshch.github.io/" data-i18n="back">← Pinda Lab</a>
+    <span data-i18n="storeNote">📱 端末ローカルに保存</span>
+  </div>
+
+  <div class="brand">
+    <div class="brand-title" data-i18n="brand">夢手帳</div>
+    <div class="brand-sub" data-i18n="brandSub">CAPTURE DREAMS · DECODE SYMBOLS</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="record">
+      <span class="ic">✍️</span><span data-i18n="tabRecord">記録</span>
+    </div>
+    <div class="tab" data-tab="list">
+      <span class="ic">📜</span><span data-i18n="tabList">一覧</span>
+    </div>
+    <div class="tab" data-tab="calendar">
+      <span class="ic">📅</span><span data-i18n="tabCal">カレンダー</span>
+    </div>
+    <div class="tab" data-tab="stats">
+      <span class="ic">📊</span><span data-i18n="tabStats">分析</span>
+    </div>
+  </div>
+
+  <!-- RECORD PANEL -->
+  <div class="panel active" id="panel-record">
+    <div class="card">
+      <label data-i18n="lbDate">日付</label>
+      <div class="date-row">
+        <input type="date" id="r-date">
+        <div class="quick-date">
+          <button data-quick="today" data-i18n="today">今日</button>
+          <button data-quick="yest" data-i18n="yesterday">昨日</button>
+        </div>
+      </div>
+
+      <label data-i18n="lbTitle">タイトル（任意）</label>
+      <input type="text" id="r-title" data-i18n-ph="placeholderTitle" placeholder="例: 海辺で空を飛んでいた">
+
+      <label style="margin-top:10px" data-i18n="lbMood">起きたときの気分</label>
+      <div class="mood-row" id="r-mood">
+        <div class="mood" data-m="1"><span class="e">😌</span><span data-i18n="mood1">穏やか</span></div>
+        <div class="mood" data-m="2"><span class="e">😊</span><span data-i18n="mood2">嬉しい</span></div>
+        <div class="mood active" data-m="3"><span class="e">😐</span><span data-i18n="mood3">普通</span></div>
+        <div class="mood" data-m="4"><span class="e">😟</span><span data-i18n="mood4">不安</span></div>
+        <div class="mood" data-m="5"><span class="e">😱</span><span data-i18n="mood5">怖い</span></div>
+      </div>
+
+      <label style="margin-top:10px" data-i18n="lbDream">夢の内容</label>
+      <div class="text-wrap">
+        <textarea id="r-text" data-i18n-ph="placeholderDream" placeholder="覚えている断片だけでもOK。匂い・色・感情も書くと象徴が見えやすくなります。"></textarea>
+        <button class="mic-btn" id="mic-btn" title="音声入力">🎙</button>
+      </div>
+      <div class="mic-hint" id="mic-hint" data-i18n="micHint">🎙 ボタンで音声入力（端末対応時）</div>
+
+      <div class="flag-row">
+        <div class="flag" id="f-lucid"><span class="box">✓</span><span data-i18n="lucid">明晰夢だった</span></div>
+        <div class="flag" id="f-recur"><span class="box">✓</span><span data-i18n="recur">繰り返し見る</span></div>
+      </div>
+
+      <label style="margin-top:6px" data-i18n="lbTags">タグ（自由）</label>
+      <div class="tag-input-row">
+        <input type="text" id="tag-input" data-i18n-ph="placeholderTag" placeholder="例: 学校、青、雨…">
+        <button id="tag-add" data-i18n="add">追加</button>
+      </div>
+      <div class="tags-area" id="tags-area"></div>
+      <div class="tag-suggest" id="tag-suggest"></div>
+
+      <div class="live-preview" id="live-preview">
+        <h4 data-i18n="detectedHead">本文から見つかった象徴</h4>
+        <div id="live-chips"></div>
+      </div>
+
+      <button class="save-btn" id="save-btn" data-i18n="save">この夢を残す</button>
+
+      <div class="dict-link" id="open-dict" data-i18n="openDict">📖 象徴辞典をひらく</div>
+    </div>
+  </div>
+
+  <!-- LIST PANEL -->
+  <div class="panel" id="panel-list">
+    <div class="card" style="padding:12px">
+      <div class="search-wrap">
+        <input type="text" id="search-input" data-i18n-ph="placeholderSearch" placeholder="本文・タイトル・タグで検索…">
+      </div>
+      <div class="filter-row">
+        <div class="filter" data-filter="all" data-i18n="fAll">すべて</div>
+        <div class="filter" data-filter="lucid" data-i18n="fLucid">明晰夢のみ</div>
+        <div class="filter" data-filter="recur" data-i18n="fRecur">繰り返す夢</div>
+        <div class="filter" data-filter="recent" data-i18n="fRecent">直近30日</div>
+      </div>
+    </div>
+    <div class="entry-list" id="entry-list"></div>
+  </div>
+
+  <!-- CALENDAR PANEL -->
+  <div class="panel" id="panel-calendar">
+    <div class="card">
+      <div class="cal-head">
+        <button id="cal-prev">‹</button>
+        <div class="cal-title" id="cal-title"></div>
+        <button id="cal-next">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="settings-tip" style="margin-top:10px" data-i18n="calTip">マスをタップすると、その日の夢が開きます。⭐は明晰夢。</div>
+    </div>
+  </div>
+
+  <!-- STATS PANEL -->
+  <div class="panel" id="panel-stats">
+    <div class="card">
+      <div class="stat-grid">
+        <div class="stat-cell">
+          <div class="big" id="s-total">0</div>
+          <div class="lbl" data-i18n="sTotal">総記録数</div>
+        </div>
+        <div class="stat-cell">
+          <div class="big" id="s-streak">0</div>
+          <div class="lbl" data-i18n="sStreak">連続日数</div>
+        </div>
+        <div class="stat-cell">
+          <div class="big" id="s-lucid">0</div>
+          <div class="lbl" data-i18n="sLucid">明晰夢</div>
+          <div class="sub" id="s-lucid-rate"></div>
+        </div>
+        <div class="stat-cell">
+          <div class="big" id="s-words">0</div>
+          <div class="lbl" data-i18n="sWords">平均字数</div>
+        </div>
+      </div>
+
+      <h4 style="font-size:11px;color:var(--gold);letter-spacing:2px;margin:14px 0 6px"><span data-i18n="topSymbols">よく現れる象徴</span></h4>
+      <div class="bar-chart" id="s-symbols"></div>
+      <div class="empty" id="s-symbols-empty" style="display:none;padding:18px"><span data-i18n="noSymbolsYet">まだ象徴が見つかっていません。夢を記録すると自動で集計されます。</span></div>
+
+      <h4 style="font-size:11px;color:var(--gold);letter-spacing:2px;margin:18px 0 6px"><span data-i18n="moodDist">気分の分布</span></h4>
+      <div class="mood-chart" id="s-moods"></div>
+
+      <h4 style="font-size:11px;color:var(--gold);letter-spacing:2px;margin:18px 0 6px"><span data-i18n="topTags">よく使うタグ</span></h4>
+      <div class="bar-chart" id="s-tags"></div>
+      <div class="empty" id="s-tags-empty" style="display:none;padding:18px"><span data-i18n="noTagsYet">まだタグがありません。</span></div>
+    </div>
+
+    <div class="card">
+      <label data-i18n="lbBackup">バックアップ・データ管理</label>
+      <div class="settings-row">
+        <button id="btn-export" data-i18n="btnExport">📦 書き出し</button>
+        <button id="btn-import" data-i18n="btnImport">📥 取り込み</button>
+      </div>
+      <div class="settings-row">
+        <button id="btn-clear" style="background:rgba(248,113,113,0.12);color:var(--bad);border-color:rgba(248,113,113,0.4)" data-i18n="btnClear">🗑 すべて削除</button>
+      </div>
+      <div class="settings-tip" data-i18n="backupTip">夢はこの端末のブラウザだけに保存されます。機種変更や履歴削除で消えないよう、定期的にJSONで書き出しておくと安心です。</div>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+    </div>
+  </div>
+
+  <div class="footer">
+    <div data-i18n="footerNote">夢は起きて90秒で半分忘れる。枕元での即記録がコツ。</div>
+    <div style="margin-top:6px">© <a href="https://pndshch.github.io/" target="_blank">Pinda Lab</a></div>
+  </div>
+</div>
+
+<!-- ENTRY DETAIL MODAL -->
+<div class="modal-bg" id="entry-modal">
+  <div class="modal">
+    <button class="modal-close" data-close>×</button>
+    <div class="modal-title" id="m-title"></div>
+    <div class="modal-date" id="m-date"></div>
+    <div class="modal-text" id="m-text"></div>
+    <div class="sym-section" id="m-symbols-wrap">
+      <div class="sym-section-title" data-i18n="symbolsFound">この夢に現れた象徴</div>
+      <div class="sym-list" id="m-symbols"></div>
+    </div>
+    <div class="sym-section" id="m-tags-wrap">
+      <div class="sym-section-title" data-i18n="entryTags">タグ</div>
+      <div id="m-tags" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+    </div>
+    <div class="modal-actions">
+      <button id="m-edit" data-i18n="edit">編集</button>
+      <button class="danger" id="m-del" data-i18n="del">削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- DICTIONARY MODAL -->
+<div class="modal-bg" id="dict-modal">
+  <div class="modal">
+    <button class="modal-close" data-close>×</button>
+    <div class="modal-title" data-i18n="dictTitle">📖 夢の象徴辞典</div>
+    <div class="dict-search">
+      <input type="text" id="dict-search" data-i18n-ph="placeholderDictSearch" placeholder="象徴を検索…">
+    </div>
+    <div class="dict-grid" id="dict-grid"></div>
+    <div id="dict-detail" style="margin-top:14px"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+// ===== Symbol dictionary =====
+const SYMBOLS = [
+  {id:'water',ic:'💧',jp:{n:'水',m:'感情・無意識・浄化の象徴。心の中で流れている感情の状態を映します。澄んでいれば心の落ち着き、濁っていれば未消化の感情。'},en:{n:'Water',m:'A core symbol of emotion, the unconscious and purification. Clear water suggests inner calm; murky water, unresolved feelings.'},p:{jp:['水','みず'],en:['water','wet']}},
+  {id:'ocean',ic:'🌊',jp:{n:'海',m:'広大な無意識、未知の深さ。穏やかな海は安らぎ、荒れた海は感情の嵐。'},en:{n:'Ocean / Sea',m:'The vast unconscious and the unknown depths. A calm sea means peace; a stormy one, emotional turbulence.'},p:{jp:['海','うみ'],en:['ocean','sea']}},
+  {id:'river',ic:'🏞',jp:{n:'川',m:'人生や時間の流れ。渡れたか・流されたかで、人生の局面に対するあなたの姿勢が見えます。'},en:{n:'River',m:'The flow of life and time. Crossing or being swept along reflects your stance toward a current life phase.'},p:{jp:['川','かわ'],en:['river','stream']}},
+  {id:'rain',ic:'🌧',jp:{n:'雨',m:'浄化と再生、あるいは抑えてきた悲しみ。雨上がりは転機の予兆。'},en:{n:'Rain',m:'Cleansing and renewal — or sadness you have held back. A clearing after rain hints at a turning point.'},p:{jp:['雨','あめ'],en:['rain','raining']}},
+  {id:'snow',ic:'❄️',jp:{n:'雪',m:'静けさ、孤立、感情の凍結。白い静寂は内省の時間が必要なサイン。'},en:{n:'Snow',m:'Stillness, isolation, frozen feelings. The white silence asks for a time of inner reflection.'},p:{jp:['雪','ゆき'],en:['snow','snowing']}},
+  {id:'fire',ic:'🔥',jp:{n:'火',m:'情熱と破壊、変容のエネルギー。何かを焼き払い、新しい段階に進む合図。'},en:{n:'Fire',m:'Passion, destruction and transformation. Something is being burned away to make room for a new chapter.'},p:{jp:['火','炎','ほのお'],en:['fire','flame']}},
+  {id:'sun',ic:'☀️',jp:{n:'太陽',m:'意識・活力・父性。明るい太陽は希望、強すぎる日差しは消耗を意味します。'},en:{n:'Sun',m:'Consciousness, vitality and paternal energy. A bright sun is hope; a harsh one, burnout.'},p:{jp:['太陽','日差し','たいよう'],en:['sun','sunlight','sunshine']}},
+  {id:'moon',ic:'🌙',jp:{n:'月',m:'直感・無意識・女性性。満ち欠けはあなたの内面のサイクルを映します。'},en:{n:'Moon',m:'Intuition, the unconscious and feminine energy. Its phases mirror your own inner cycles.'},p:{jp:['月','つき'],en:['moon','moonlight']}},
+  {id:'star',ic:'⭐',jp:{n:'星',m:'希望と運命、遠い目標。流れ星は願いと変化の到来。'},en:{n:'Star',m:'Hope, destiny and distant goals. A shooting star signals a wish and a change arriving.'},p:{jp:['星','ほし'],en:['star','stars']}},
+  {id:'mountain',ic:'⛰',jp:{n:'山',m:'挑戦と達成、超えるべき障害。登っているのか降りているのかで、いまの局面が分かります。'},en:{n:'Mountain',m:'Challenge, achievement, an obstacle to overcome. Climbing or descending tells you the current phase.'},p:{jp:['山','やま'],en:['mountain','climbing']}},
+  {id:'forest',ic:'🌲',jp:{n:'森',m:'未知の領域、無意識の奥。迷ったのか進めたのかで、未知への姿勢が分かります。'},en:{n:'Forest',m:'The unknown and the depths of the unconscious. Getting lost or finding the path shows your stance toward mystery.'},p:{jp:['森','もり'],en:['forest','woods']}},
+  {id:'tree',ic:'🌳',jp:{n:'木',m:'成長と生命力、家系。根の深さ・葉の茂りはあなたの基盤の状態。'},en:{n:'Tree',m:'Growth, life force and family lineage. Deep roots or full leaves reflect the state of your foundation.'},p:{jp:['木','樹','き'],en:['tree','trees']}},
+  {id:'flower',ic:'🌸',jp:{n:'花',m:'美と儚さ、女性的なエネルギー。蕾は可能性、枯れは終わりの受容。'},en:{n:'Flower',m:'Beauty, transience and feminine energy. A bud is potential; a wilted flower, accepting an end.'},p:{jp:['花','はな'],en:['flower','blossom']}},
+
+  {id:'falling',ic:'🪂',jp:{n:'落下',m:'コントロールの喪失、支えへの不安。現実で抱えきれない責任があるかもしれません。'},en:{n:'Falling',m:'Loss of control, fear of losing support. Something in your waking life may feel too heavy to hold.'},p:{jp:['落ちる','落下','墜ちる'],en:['fall','falling','drop']}},
+  {id:'flying',ic:'🕊',jp:{n:'飛ぶ',m:'自由・解放・野心の象徴。上昇は可能性の開け、墜落への恐れは不安の裏返し。'},en:{n:'Flying',m:'Freedom, liberation, ambition. Rising signals new possibilities; fear of falling reflects worry.'},p:{jp:['飛ぶ','飛んで','空を'],en:['fly','flying','flew']}},
+  {id:'chased',ic:'🏃',jp:{n:'追われる',m:'向き合わずに避けてきた問題があるサイン。追ってくるものの正体が、本当に向き合うべき相手。'},en:{n:'Being chased',m:'A problem you have been avoiding. Whatever is chasing you is what you actually need to face.'},p:{jp:['追われ','追いかけ'],en:['chased','chasing','being followed']}},
+  {id:'lost',ic:'🧭',jp:{n:'迷子',m:'人生の方向性に対する迷い。地図を持っていないことへの不安。'},en:{n:'Being lost',m:'Confusion about your life direction. Anxiety about having no map.'},p:{jp:['道に迷','迷子','迷って'],en:['lost','wandering']}},
+  {id:'hiding',ic:'🙈',jp:{n:'隠れる',m:'抑圧、見られたくない自分。安全を求めると同時に、孤立も生んでいます。'},en:{n:'Hiding',m:'Repression — a part of you that does not want to be seen. You seek safety but also create isolation.'},p:{jp:['隠れ','身を潜め'],en:['hiding','hide','hidden']}},
+  {id:'running',ic:'👟',jp:{n:'走る',m:'急ぎ・逃避・追求。なぜ走っているか（向かう / 逃げる）で意味が変わります。'},en:{n:'Running',m:'Hurry, escape or pursuit. Whether you run toward or away changes the meaning entirely.'},p:{jp:['走って','駆け'],en:['run','running','sprint']}},
+  {id:'teeth',ic:'🦷',jp:{n:'歯が抜ける',m:'自信や若さの喪失への恐れ、人生の節目。古典的な変化の予兆。'},en:{n:'Teeth falling out',m:'Fear of losing confidence or youth — a classic herald of a life transition.'},p:{jp:['歯が抜け','歯がぬけ'],en:['teeth fall','tooth fell','losing teeth']}},
+  {id:'naked',ic:'🩲',jp:{n:'裸',m:'脆弱性・恥・素のままの自分への向き合い。誰にどう見られたかが鍵。'},en:{n:'Naked',m:'Vulnerability, shame and meeting your raw self. Who saw you, and how they reacted, is the key.'},p:{jp:['裸','はだか'],en:['naked','nude']}},
+  {id:'blood',ic:'🩸',jp:{n:'血',m:'生命力・血縁・損失。痛みを伴うときは過去の傷の手当てが必要。'},en:{n:'Blood',m:'Life force, kinship and loss. When painful, an old wound is asking to be tended.'},p:{jp:['血','ち'],en:['blood','bleed']}},
+  {id:'mirror',ic:'🪞',jp:{n:'鏡',m:'自己認識・真実との対面。映ったものはあなたの一部です。'},en:{n:'Mirror',m:'Self-knowledge and confronting truth. Whatever appears is a part of yourself.'},p:{jp:['鏡','かがみ'],en:['mirror']}},
+
+  {id:'snake',ic:'🐍',jp:{n:'蛇',m:'変容・治癒・性的エネルギー、ときに誘惑。脱皮するように人生の段階が変わる予兆。'},en:{n:'Snake',m:'Transformation, healing, sexual energy — sometimes temptation. A signal of shedding an old life phase.'},p:{jp:['蛇','へび'],en:['snake','serpent']}},
+  {id:'spider',ic:'🕷',jp:{n:'蜘蛛',m:'創造性と罠、母性の影。糸を編むのはあなた自身の選択を象徴します。'},en:{n:'Spider',m:'Creativity and entrapment — a shadow of the maternal. The web you weave is your own choices.'},p:{jp:['蜘蛛','くも','クモ'],en:['spider','web']}},
+  {id:'dog',ic:'🐕',jp:{n:'犬',m:'忠誠・友情・無条件の愛。吠えていたなら警告、なついていたなら安心。'},en:{n:'Dog',m:'Loyalty, friendship and unconditional love. Barking is a warning; affection, reassurance.'},p:{jp:['犬','いぬ'],en:['dog','puppy']}},
+  {id:'cat',ic:'🐈',jp:{n:'猫',m:'独立心・直感・神秘。距離感はあなたの直感への信頼度を映します。'},en:{n:'Cat',m:'Independence, intuition and mystery. The distance the cat keeps reflects how much you trust your instincts.'},p:{jp:['猫','ねこ'],en:['cat','kitten']}},
+  {id:'bird',ic:'🐦',jp:{n:'鳥',m:'自由・魂・知らせの使者。何かのメッセージが届きつつあるサイン。'},en:{n:'Bird',m:'Freedom, the soul and a messenger. A message of some kind is approaching.'},p:{jp:['鳥','とり'],en:['bird','birds']}},
+  {id:'fish',ic:'🐟',jp:{n:'魚',m:'無意識からの恵み・直感。群れで現れたら豊かさの予兆。'},en:{n:'Fish',m:'Gifts from the unconscious and intuition. A shoal often foreshadows abundance.'},p:{jp:['魚','さかな'],en:['fish']}},
+  {id:'butterfly',ic:'🦋',jp:{n:'蝶',m:'変容の完了、魂の自由。古い自分の脱皮を象徴します。'},en:{n:'Butterfly',m:'Transformation completed; the freedom of the soul. A shedding of an old self.'},p:{jp:['蝶','ちょう'],en:['butterfly']}},
+
+  {id:'school',ic:'🏫',jp:{n:'学校',m:'評価・学び・未完了の課題。今もまだ「テストされている」感覚があるかもしれません。'},en:{n:'School',m:'Judgment, learning and unfinished business. You may still feel as if you are being tested.'},p:{jp:['学校','教室'],en:['school','classroom']}},
+  {id:'exam',ic:'📝',jp:{n:'試験',m:'人生のプレッシャー、評価への不安。準備不足の夢は完璧主義の裏返し。'},en:{n:'Exam',m:'Pressure and fear of judgment. The unprepared-exam dream often hides perfectionism.'},p:{jp:['試験','テスト'],en:['exam','test','final']}},
+  {id:'hospital',ic:'🏥',jp:{n:'病院',m:'治癒の必要、心身のケアを求めるサイン。自分を労う時間が足りていません。'},en:{n:'Hospital',m:'A need for healing. A signal that body or mind is asking for care you have been postponing.'},p:{jp:['病院','医者'],en:['hospital','doctor']}},
+  {id:'house',ic:'🏠',jp:{n:'家',m:'自己そのもの。部屋＝心の領域。知らない部屋は未知の自分の発見。'},en:{n:'House',m:'The self itself. Rooms are regions of the mind; an unknown room is an undiscovered part of you.'},p:{jp:['家','部屋'],en:['house','home','room']}},
+  {id:'key',ic:'🔑',jp:{n:'鍵',m:'解決の糸口、秘密、開かれていない可能性。誰が持っていたかが鍵。'},en:{n:'Key',m:'A clue to a solution, a secret, an unopened possibility. Who holds it is the real question.'},p:{jp:['鍵','かぎ'],en:['key','keys']}},
+  {id:'door',ic:'🚪',jp:{n:'扉',m:'機会と移行。開いたか・閉じていたかで、次のステップへの心構えが分かります。'},en:{n:'Door',m:'Opportunity and transition. Open or closed shows how ready you are for the next step.'},p:{jp:['扉','ドア'],en:['door']}},
+  {id:'bridge',ic:'🌉',jp:{n:'橋',m:'移行・接続・新旧の自分をつなぐもの。渡り切れたなら大きな決断の準備ができています。'},en:{n:'Bridge',m:'Transition and connection between old and new selves. Crossing means a big decision is ready.'},p:{jp:['橋','はし'],en:['bridge']}},
+  {id:'stairs',ic:'🪜',jp:{n:'階段',m:'人生のステージの上下。登る＝向上、降りる＝内面への回帰。'},en:{n:'Stairs',m:'Ascending or descending a life stage. Up means progress; down, a return inward.'},p:{jp:['階段','かいだん'],en:['stairs','staircase','steps']}},
+  {id:'road',ic:'🛣',jp:{n:'道',m:'人生の進路。分かれ道は重要な選択が近いサイン。'},en:{n:'Road',m:'Your life path. A fork means an important choice is near.'},p:{jp:['道','みち'],en:['road','path']}},
+  {id:'train',ic:'🚆',jp:{n:'電車',m:'人生の旅、決められた軌道。乗り遅れは機会逸失への不安。'},en:{n:'Train',m:'Life journeys along a fixed track. Missing the train signals fear of a lost opportunity.'},p:{jp:['電車','列車'],en:['train','subway']}},
+  {id:'car',ic:'🚗',jp:{n:'車',m:'自分の人生のコントロール。誰がハンドルを握っていたかが核心。'},en:{n:'Car',m:'Control over your own life. Who is at the wheel is the heart of the dream.'},p:{jp:['車','くるま'],en:['car','driving']}},
+  {id:'plane',ic:'✈️',jp:{n:'飛行機',m:'高い志、長距離の移行。墜落の夢は大きすぎる目標への不安。'},en:{n:'Airplane',m:'High aspirations, long transitions. A crash dream often hides anxiety about an oversized goal.'},p:{jp:['飛行機','空港'],en:['airplane','plane','flight']}},
+
+  {id:'wedding',ic:'💒',jp:{n:'結婚式',m:'統合・コミットメント・二つの側面の融合。誰と結ばれていたかが象徴の核。'},en:{n:'Wedding',m:'Union, commitment and the fusion of two sides of the self. Who you marry is the core symbol.'},p:{jp:['結婚式','結婚'],en:['wedding','marriage']}},
+  {id:'funeral',ic:'⚰️',jp:{n:'葬式',m:'終わりの受容。実際の死ではなく、人生の一段階の幕引き。'},en:{n:'Funeral',m:'Accepting an ending. Rarely a literal death — more often the close of a life chapter.'},p:{jp:['葬式','葬儀'],en:['funeral']}},
+  {id:'death',ic:'💀',jp:{n:'死',m:'終わりと再生。古い自分を手放し、新しく生まれ変わる象徴。'},en:{n:'Death',m:'Endings and renewal. Releasing the old self so a new one can emerge.'},p:{jp:['死','死ぬ','死んで'],en:['death','dying','died']}},
+  {id:'baby',ic:'👶',jp:{n:'赤ちゃん',m:'新しい可能性・脆弱性。いま育てている計画やアイデアの象徴。'},en:{n:'Baby',m:'New possibilities and vulnerability. Often the project or idea you are nurturing.'},p:{jp:['赤ちゃん','赤ん坊'],en:['baby','infant']}},
+  {id:'child',ic:'🧒',jp:{n:'子供',m:'内なる子・純粋さ・癒されていない過去。世話をしていたなら自己ケアの時。'},en:{n:'Child',m:'Your inner child, innocence and unhealed past. Caring for one means it is time for self-care.'},p:{jp:['子供','子ども','こども'],en:['child','kid']}},
+  {id:'mother',ic:'👩',jp:{n:'母',m:'養育・依存・無条件の受容。あなた自身の母性面・依存面の現れ。'},en:{n:'Mother',m:'Nurturing, dependency and unconditional acceptance — also your own maternal side.'},p:{jp:['母','お母さん'],en:['mother','mom']}},
+  {id:'father',ic:'👨',jp:{n:'父',m:'権威・規範・指導。あなたの内なる父性・自律性とも対話しています。'},en:{n:'Father',m:'Authority, rules and guidance — a dialogue with your own inner father and autonomy.'},p:{jp:['父','お父さん'],en:['father','dad']}},
+  {id:'ex',ic:'💔',jp:{n:'元恋人',m:'未消化の過去、その相手が象徴した「資質」の喪失感。'},en:{n:'Ex-partner',m:'Unresolved past, or the loss of a quality that person represented in you.'},p:{jp:['元恋人','元彼','元カノ'],en:['ex-partner','ex-boyfriend','ex-girlfriend']}},
+  {id:'deceased',ic:'🕯',jp:{n:'故人',m:'別れの受容、その人があなたに残した教え。遺された声に耳を澄ます時間。'},en:{n:'A deceased person',m:'Accepting loss; the teaching they left within you. A time to listen to what their voice still says.'},p:{jp:['故人','亡くなった','亡き'],en:['deceased','dead person']}},
+
+  {id:'darkness',ic:'🌑',jp:{n:'暗闇',m:'未知・無意識・恐れの貯蔵庫。暗さに慣れると、隠れていた可能性が見えはじめます。'},en:{n:'Darkness',m:'The unknown, unconscious and storehouse of fear. As your eyes adjust, hidden possibilities appear.'},p:{jp:['暗闇','真っ暗','暗い'],en:['darkness','dark']}},
+  {id:'light',ic:'🌟',jp:{n:'光',m:'気づき・希望・導き。差し込む光は、答えがすでにそこにあるサイン。'},en:{n:'Light',m:'Awareness, hope and guidance. A shaft of light means the answer is already there.'},p:{jp:['光','ひかり'],en:['light','glow']}},
+  {id:'war',ic:'⚔️',jp:{n:'戦争',m:'内面の葛藤、二つの価値観のせめぎあい。どちらの味方をしていたかが鍵。'},en:{n:'War',m:'Inner conflict between two values. The side you fought for is the key.'},p:{jp:['戦争','戦い'],en:['war','battle']}},
+  {id:'money',ic:'💴',jp:{n:'お金',m:'価値・力・自己評価。得たか・失ったかでいまの自尊心の状態が分かります。'},en:{n:'Money',m:'Value, power and self-worth. Gaining or losing it reveals your current self-esteem.'},p:{jp:['お金','金'],en:['money','cash']}},
+  {id:'food',ic:'🍱',jp:{n:'食べ物',m:'養分・欲求・人間関係。誰と何を食べたかが、感情的な満たされ度を映します。'},en:{n:'Food',m:'Nourishment, desire and relationships. Who you ate with and what mirrors your emotional fullness.'},p:{jp:['食べ物','食事','食べて'],en:['food','meal','eating']}},
+  {id:'toilet',ic:'🚽',jp:{n:'トイレ',m:'解放・浄化・プライバシーの欲求。見つけられない夢は、感情を吐き出す場所がない状態。'},en:{n:'Toilet',m:'Release, cleansing and the need for privacy. Not finding one means having nowhere to vent emotion.'},p:{jp:['トイレ'],en:['toilet','restroom','bathroom']}},
+  {id:'phone',ic:'📱',jp:{n:'電話',m:'メッセージ・つながりの欲求。誰からの連絡か・取れたかが鍵。'},en:{n:'Phone',m:'A message or a desire for connection. Who called and whether you answered is the question.'},p:{jp:['電話','スマホ'],en:['phone','call']}},
+  {id:'clock',ic:'⏰',jp:{n:'時計',m:'時間の焦り、節目の意識。動かない時計は時間感覚の麻痺。'},en:{n:'Clock',m:'Pressure of time, awareness of a deadline. A stopped clock means a numbed sense of time.'},p:{jp:['時計','時刻'],en:['clock','watch']}},
+  {id:'snakeBite',ic:'🤍',jp:{n:'蜘蛛/蛇に咬まれる',m:'忘れていた感情が体に戻ってくるサイン。痛みを通じての気づき。'},en:{n:'Bitten by snake/spider',m:'A buried feeling returning through the body. Awareness through pain.'},p:{jp:['咬まれ','噛まれ'],en:['bitten','bite']}},
+];
+
+// ===== I18n =====
+const I18N = {
+  ja:{back:'← Pinda Lab',storeNote:'📱 端末ローカルに保存',brand:'夢手帳',brandSub:'CAPTURE DREAMS · DECODE SYMBOLS',
+    tabRecord:'記録',tabList:'一覧',tabCal:'カレンダー',tabStats:'分析',
+    lbDate:'日付',today:'今日',yesterday:'昨日',lbTitle:'タイトル（任意）',placeholderTitle:'例: 海辺で空を飛んでいた',
+    lbMood:'起きたときの気分',mood1:'穏やか',mood2:'嬉しい',mood3:'普通',mood4:'不安',mood5:'怖い',
+    lbDream:'夢の内容',placeholderDream:'覚えている断片だけでもOK。匂い・色・感情も書くと象徴が見えやすくなります。',
+    micHint:'🎙 ボタンで音声入力（端末対応時）',micUnsupported:'⚠ この端末では音声入力が使えません',micRecording:'🔴 録音中…もう一度押すと停止',
+    lucid:'明晰夢だった',recur:'繰り返し見る',lbTags:'タグ（自由）',placeholderTag:'例: 学校、青、雨…',add:'追加',
+    detectedHead:'本文から見つかった象徴',openDict:'📖 象徴辞典をひらく',save:'この夢を残す',saveEdit:'変更を保存',
+    placeholderSearch:'本文・タイトル・タグで検索…',fAll:'すべて',fLucid:'明晰夢のみ',fRecur:'繰り返す夢',fRecent:'直近30日',
+    calTip:'マスをタップすると、その日の夢が開きます。⭐は明晰夢。',
+    sTotal:'総記録数',sStreak:'連続日数',sLucid:'明晰夢',sWords:'平均字数',
+    topSymbols:'よく現れる象徴',moodDist:'気分の分布',topTags:'よく使うタグ',noSymbolsYet:'まだ象徴が見つかっていません。夢を記録すると自動で集計されます。',noTagsYet:'まだタグがありません。',
+    lbBackup:'バックアップ・データ管理',btnExport:'📦 書き出し',btnImport:'📥 取り込み',btnClear:'🗑 すべて削除',
+    backupTip:'夢はこの端末のブラウザだけに保存されます。機種変更や履歴削除で消えないよう、定期的にJSONで書き出しておくと安心です。',
+    footerNote:'夢は起きて90秒で半分忘れる。枕元での即記録がコツ。',
+    symbolsFound:'この夢に現れた象徴',entryTags:'タグ',edit:'編集',del:'削除',
+    dictTitle:'📖 夢の象徴辞典',placeholderDictSearch:'象徴を検索…',
+    confirmDelete:'この夢を削除しますか？',confirmClear:'すべての夢を削除します。本当に？（取り消せません）',
+    emptyList:'まだ夢が記録されていません。最初の一つを残してみましょう。',emptyListSearch:'条件に合う夢が見つかりません。',
+    saved:'夢を残しました',deleted:'削除しました',updated:'更新しました',
+    importDone:'件を取り込みました',importFail:'読み込みに失敗しました',
+    streakUnit:'日',countUnit:'回',charUnit:'字',
+    moodN1:'穏',moodN2:'嬉',moodN3:'普',moodN4:'不',moodN5:'怖'},
+  en:{back:'← Pinda Lab',storeNote:'📱 Stored on this device only',brand:'Dream Journal',brandSub:'CAPTURE DREAMS · DECODE SYMBOLS',
+    tabRecord:'Record',tabList:'List',tabCal:'Calendar',tabStats:'Stats',
+    lbDate:'Date',today:'Today',yesterday:'Yesterday',lbTitle:'Title (optional)',placeholderTitle:'e.g. Flying over the beach',
+    lbMood:'Mood on waking',mood1:'Calm',mood2:'Happy',mood3:'Neutral',mood4:'Anxious',mood5:'Scared',
+    lbDream:'Dream content',placeholderDream:'Fragments are fine. Smells, colors and feelings reveal symbols faster.',
+    micHint:'🎙 Use the mic button for voice input (where supported)',micUnsupported:'⚠ Voice input is not available on this browser',micRecording:'🔴 Recording… tap again to stop',
+    lucid:'Lucid dream',recur:'Recurring dream',lbTags:'Tags (free)',placeholderTag:'e.g. school, blue, rain…',add:'Add',
+    detectedHead:'Symbols detected in your text',openDict:'📖 Open symbol dictionary',save:'Save this dream',saveEdit:'Save changes',
+    placeholderSearch:'Search text, title or tags…',fAll:'All',fLucid:'Lucid only',fRecur:'Recurring',fRecent:'Last 30 days',
+    calTip:'Tap a cell to see that day. ⭐ marks lucid dreams.',
+    sTotal:'Total',sStreak:'Streak',sLucid:'Lucid',sWords:'Avg length',
+    topSymbols:'Most frequent symbols',moodDist:'Mood distribution',topTags:'Most used tags',noSymbolsYet:'No symbols found yet — record a dream and they will appear automatically.',noTagsYet:'No tags yet.',
+    lbBackup:'Backup & data',btnExport:'📦 Export',btnImport:'📥 Import',btnClear:'🗑 Erase all',
+    backupTip:'Dreams live only in this browser. Export to JSON now and then so you keep them across device changes.',
+    footerNote:'Half of a dream is gone 90 seconds after waking. Record beside the pillow.',
+    symbolsFound:'Symbols in this dream',entryTags:'Tags',edit:'Edit',del:'Delete',
+    dictTitle:'📖 Dream symbol dictionary',placeholderDictSearch:'Search symbols…',
+    confirmDelete:'Delete this dream?',confirmClear:'Erase all dreams? This cannot be undone.',
+    emptyList:'No dreams yet — record your first one.',emptyListSearch:'No dreams match these filters.',
+    saved:'Dream saved',deleted:'Deleted',updated:'Updated',
+    importDone:' dreams imported',importFail:'Import failed',
+    streakUnit:'d',countUnit:'×',charUnit:'ch',
+    moodN1:'Calm',moodN2:'Glad',moodN3:'OK',moodN4:'Anx',moodN5:'Fear'}
+};
+
+// ===== State =====
+const STORE_KEY='yume-techou-v1';
+const LANG_KEY='yume-techou-lang';
+let state = {
+  entries: [],
+  lang: localStorage.getItem(LANG_KEY) || (navigator.language.startsWith('ja')?'ja':'en'),
+  mood: 3,
+  lucid: false,
+  recur: false,
+  tags: [],
+  editingId: null,
+  filter: 'all',
+  search: '',
+  calDate: new Date(),
+};
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      state.entries = Array.isArray(d) ? d : (d.entries||[]);
+    }
+  }catch(e){console.warn('load fail',e)}
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state.entries)); }
+
+// ===== Utility =====
+const $ = (s,p)=>(p||document).querySelector(s);
+const $$ = (s,p)=>Array.from((p||document).querySelectorAll(s));
+function t(k){ return (I18N[state.lang]||I18N.ja)[k] || k; }
+function L(s){ return s[state.lang==='ja'?'jp':'en']; }
+function fmtDate(d){
+  const dt = (d instanceof Date) ? d : new Date(d);
+  const y = dt.getFullYear(), m = String(dt.getMonth()+1).padStart(2,'0'), day = String(dt.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function fmtDateLong(d){
+  const dt = new Date(d);
+  if(state.lang==='ja') return `${dt.getFullYear()}年${dt.getMonth()+1}月${dt.getDate()}日（${'日月火水木金土'[dt.getDay()]}）`;
+  return dt.toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function toast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.remove('show'), 1800);
+}
+
+// ===== Symbol detection =====
+function detectSymbols(text){
+  if(!text) return [];
+  const lower = text.toLowerCase();
+  const found = [];
+  for(const s of SYMBOLS){
+    const patterns = [...(s.p.jp||[]), ...(s.p.en||[])];
+    for(const p of patterns){
+      if(p.length<1) continue;
+      const idx = lower.indexOf(p.toLowerCase());
+      if(idx !== -1){
+        found.push({id:s.id, at:idx, len:p.length, match:text.slice(idx,idx+p.length)});
+        break;
+      }
+    }
+  }
+  // dedupe and order by first occurrence
+  return found.sort((a,b)=>a.at-b.at);
+}
+
+function highlightText(text, symbols){
+  if(!symbols.length) return escapeHtml(text);
+  // sort by position, build segments
+  const ordered = [...symbols].sort((a,b)=>a.at-b.at);
+  let out = '', cursor = 0;
+  for(const s of ordered){
+    if(s.at < cursor) continue; // overlap, skip
+    out += escapeHtml(text.slice(cursor, s.at));
+    out += `<mark data-sym="${s.id}">${escapeHtml(text.slice(s.at, s.at+s.len))}</mark>`;
+    cursor = s.at + s.len;
+  }
+  out += escapeHtml(text.slice(cursor));
+  return out;
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+// ===== Lang =====
+function applyLang(){
+  document.documentElement.lang = state.lang;
+  $$('.lang-btn').forEach(b=>b.classList.toggle('active', b.dataset.lang===state.lang));
+  $$('[data-i18n]').forEach(el=>{ el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n-ph]').forEach(el=>{ el.placeholder = t(el.dataset.i18nPh); });
+  // update derived UI
+  renderList(); renderCalendar(); renderStats(); updateLivePreview();
+  $('#save-btn').textContent = state.editingId ? t('saveEdit') : t('save');
+}
+
+// ===== Record form =====
+function resetForm(){
+  state.editingId = null;
+  state.mood = 3;
+  state.lucid = false; state.recur = false;
+  state.tags = [];
+  $('#r-date').value = fmtDate(new Date());
+  $('#r-title').value = '';
+  $('#r-text').value = '';
+  $$('#r-mood .mood').forEach(m=>m.classList.toggle('active', m.dataset.m==='3'));
+  $('#f-lucid').classList.remove('on');
+  $('#f-recur').classList.remove('on');
+  $('#tag-input').value = '';
+  renderTags();
+  updateLivePreview();
+  setQuickDate('today');
+  $('#save-btn').textContent = t('save');
+  $('#save-btn').classList.remove('secondary');
+}
+
+function setQuickDate(which){
+  const d = new Date();
+  if(which==='yest') d.setDate(d.getDate()-1);
+  $('#r-date').value = fmtDate(d);
+  $$('.quick-date button').forEach(b=>b.classList.toggle('active', b.dataset.quick===which));
+}
+
+function renderTags(){
+  const c = $('#tags-area');
+  c.innerHTML = state.tags.map((tag,i)=>`<span class="tag" data-i="${i}">${escapeHtml(tag)} <span class="x">×</span></span>`).join('');
+  c.querySelectorAll('.tag').forEach(t=>{
+    t.addEventListener('click', ()=>{
+      const i = parseInt(t.dataset.i);
+      state.tags.splice(i,1); renderTags();
+    });
+  });
+  renderTagSuggestions();
+}
+
+function renderTagSuggestions(){
+  const el = $('#tag-suggest');
+  // suggest top recent tags not already added
+  const counts = {};
+  for(const e of state.entries) (e.tags||[]).forEach(tg=>{ counts[tg] = (counts[tg]||0)+1; });
+  const top = Object.entries(counts).filter(([k])=>!state.tags.includes(k)).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  if(!top.length){ el.innerHTML=''; return; }
+  el.innerHTML = (state.lang==='ja'?'よく使う: ':'Recent: ') + top.map(([k])=>`<span class="tag-sug-chip" data-s="${escapeHtml(k)}">${escapeHtml(k)}</span>`).join('');
+  el.querySelectorAll('.tag-sug-chip').forEach(c=>c.addEventListener('click',()=>{
+    if(!state.tags.includes(c.dataset.s)){ state.tags.push(c.dataset.s); renderTags(); }
+  }));
+}
+
+function updateLivePreview(){
+  const txt = $('#r-text').value + ' ' + $('#r-title').value;
+  const found = detectSymbols(txt);
+  const wrap = $('#live-preview'), chips = $('#live-chips');
+  if(!found.length){ wrap.classList.remove('show'); return; }
+  wrap.classList.add('show');
+  const ids = [...new Set(found.map(f=>f.id))];
+  chips.innerHTML = ids.map(id=>{
+    const s = SYMBOLS.find(x=>x.id===id);
+    return `<span class="lp-chip">${s.ic} ${escapeHtml(L(s).n)}</span>`;
+  }).join('');
+}
+
+function saveEntry(){
+  const text = $('#r-text').value.trim();
+  const title = $('#r-title').value.trim();
+  if(!text && !title){ toast(state.lang==='ja'?'夢の内容を書いてください':'Please write your dream'); return; }
+  const date = $('#r-date').value || fmtDate(new Date());
+  const entry = {
+    id: state.editingId || uid(),
+    date, title, text,
+    mood: state.mood,
+    lucid: state.lucid, recur: state.recur,
+    tags: [...state.tags],
+    createdAt: state.editingId ? (state.entries.find(e=>e.id===state.editingId)?.createdAt || Date.now()) : Date.now(),
+    updatedAt: Date.now(),
+  };
+  if(state.editingId){
+    const idx = state.entries.findIndex(e=>e.id===state.editingId);
+    if(idx>=0) state.entries[idx] = entry;
+    toast(t('updated'));
+  } else {
+    state.entries.unshift(entry);
+    toast(t('saved'));
+  }
+  save();
+  resetForm();
+  renderList(); renderCalendar(); renderStats();
+}
+
+// ===== List =====
+function getFilteredEntries(){
+  let list = [...state.entries];
+  if(state.filter==='lucid') list = list.filter(e=>e.lucid);
+  else if(state.filter==='recur') list = list.filter(e=>e.recur);
+  else if(state.filter==='recent'){
+    const cut = new Date(); cut.setDate(cut.getDate()-30);
+    list = list.filter(e=>new Date(e.date) >= cut);
+  }
+  if(state.search){
+    const q = state.search.toLowerCase();
+    list = list.filter(e=>(e.title+' '+e.text+' '+(e.tags||[]).join(' ')).toLowerCase().includes(q));
+  }
+  return list.sort((a,b)=>(b.date.localeCompare(a.date)) || (b.updatedAt - a.updatedAt));
+}
+
+const MOOD_E = ['','😌','😊','😐','😟','😱'];
+
+function renderList(){
+  const c = $('#entry-list');
+  const list = getFilteredEntries();
+  if(!list.length){
+    const msg = state.entries.length ? t('emptyListSearch') : t('emptyList');
+    c.innerHTML = `<div class="empty"><span class="big">🌙</span>${msg}</div>`;
+    return;
+  }
+  c.innerHTML = list.map(e=>{
+    const excerpt = (e.text || '').slice(0,120);
+    const title = e.title || (state.lang==='ja' ? '無題の夢' : 'Untitled');
+    return `<div class="entry-item" data-id="${e.id}">
+      <div class="entry-mood">${MOOD_E[e.mood]||'😐'}</div>
+      <div class="entry-body">
+        <div class="entry-date">${fmtDateLong(e.date)}</div>
+        <div class="entry-title">${escapeHtml(title)}</div>
+        <div class="entry-excerpt">${escapeHtml(excerpt)}</div>
+        <div class="entry-meta">
+          ${e.lucid?'<span class="mini lucid">⭐ '+(state.lang==='ja'?'明晰夢':'Lucid')+'</span>':''}
+          ${e.recur?'<span class="mini recur">↻ '+(state.lang==='ja'?'繰り返し':'Recurring')+'</span>':''}
+          ${(e.tags||[]).slice(0,3).map(t=>`<span class="mini">${escapeHtml(t)}</span>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  c.querySelectorAll('.entry-item').forEach(el=>el.addEventListener('click', ()=>openEntry(el.dataset.id)));
+}
+
+// ===== Detail modal =====
+function openEntry(id){
+  const e = state.entries.find(x=>x.id===id);
+  if(!e) return;
+  $('#m-title').textContent = e.title || (state.lang==='ja'?'無題の夢':'Untitled');
+  const meta = [fmtDateLong(e.date), MOOD_E[e.mood]];
+  if(e.lucid) meta.push('⭐ '+(state.lang==='ja'?'明晰夢':'Lucid'));
+  if(e.recur) meta.push('↻ '+(state.lang==='ja'?'繰り返し':'Recurring'));
+  $('#m-date').textContent = meta.join(' · ');
+  const foundInText = detectSymbols(e.text||'');
+  const foundInTitle = detectSymbols(e.title||'');
+  $('#m-text').innerHTML = highlightText(e.text||'(本文なし)', foundInText);
+  // detected symbols (combine both)
+  const ids = [...new Set([...foundInTitle.map(f=>f.id), ...foundInText.map(f=>f.id)])];
+  const symWrap = $('#m-symbols-wrap');
+  if(ids.length){
+    symWrap.style.display='block';
+    $('#m-symbols').innerHTML = ids.map(id=>{
+      const s = SYMBOLS.find(x=>x.id===id);
+      return `<div class="sym-card">
+        <div class="sym-card-head">
+          <span class="sym-card-ic">${s.ic}</span>
+          <span class="sym-card-name">${escapeHtml(L(s).n)}</span>
+        </div>
+        <div class="sym-card-mean">${escapeHtml(L(s).m)}</div>
+      </div>`;
+    }).join('');
+  } else { symWrap.style.display='none'; }
+  // tags
+  const tagWrap = $('#m-tags-wrap');
+  if((e.tags||[]).length){
+    tagWrap.style.display='block';
+    $('#m-tags').innerHTML = e.tags.map(tg=>`<span class="tag" style="cursor:default">${escapeHtml(tg)}</span>`).join('');
+  } else { tagWrap.style.display='none'; }
+  // actions
+  $('#m-edit').onclick = ()=>{ loadIntoForm(e); closeModal('#entry-modal'); switchTab('record'); };
+  $('#m-del').onclick = ()=>{
+    if(confirm(t('confirmDelete'))){
+      state.entries = state.entries.filter(x=>x.id!==e.id);
+      save(); closeModal('#entry-modal');
+      renderList(); renderCalendar(); renderStats();
+      toast(t('deleted'));
+    }
+  };
+  // tap on highlighted mark -> show symbol detail in dict modal
+  $('#m-text').querySelectorAll('mark[data-sym]').forEach(mk=>{
+    mk.addEventListener('click',()=>showDictDetail(mk.dataset.sym));
+  });
+  openModal('#entry-modal');
+}
+
+function loadIntoForm(e){
+  state.editingId = e.id;
+  state.mood = e.mood||3;
+  state.lucid = !!e.lucid; state.recur = !!e.recur;
+  state.tags = [...(e.tags||[])];
+  $('#r-date').value = e.date;
+  $('#r-title').value = e.title||'';
+  $('#r-text').value = e.text||'';
+  $$('#r-mood .mood').forEach(m=>m.classList.toggle('active', parseInt(m.dataset.m)===state.mood));
+  $('#f-lucid').classList.toggle('on', state.lucid);
+  $('#f-recur').classList.toggle('on', state.recur);
+  $$('.quick-date button').forEach(b=>b.classList.remove('active'));
+  renderTags();
+  updateLivePreview();
+  $('#save-btn').textContent = t('saveEdit');
+}
+
+// ===== Calendar =====
+function renderCalendar(){
+  const d = state.calDate;
+  const y = d.getFullYear(), m = d.getMonth();
+  const first = new Date(y,m,1), last = new Date(y,m+1,0);
+  const startDow = first.getDay();
+  const days = last.getDate();
+  $('#cal-title').textContent = state.lang==='ja' ? `${y}年${m+1}月` : new Date(y,m,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const dows = state.lang==='ja' ? ['日','月','火','水','木','金','土'] : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html = '';
+  dows.forEach((dw,i)=>{
+    const cls = i===0?'sun':i===6?'sat':'';
+    html += `<div class="cal-dow ${cls}">${dw}</div>`;
+  });
+  // entries by date
+  const byDate = {};
+  for(const e of state.entries){
+    if(!byDate[e.date]) byDate[e.date] = [];
+    byDate[e.date].push(e);
+  }
+  const today = fmtDate(new Date());
+  for(let i=0;i<startDow;i++) html += `<div class="cal-cell empty"></div>`;
+  for(let day=1; day<=days; day++){
+    const ds = fmtDate(new Date(y,m,day));
+    const entries = byDate[ds]||[];
+    const has = entries.length>0;
+    const lucid = entries.some(e=>e.lucid);
+    const cls = ['cal-cell'];
+    if(has) cls.push('has');
+    if(lucid) cls.push('lucid');
+    if(ds===today) cls.push('today');
+    const mark = has ? (lucid?'<div class="dot"></div>':'<div class="dot"></div>') : '';
+    html += `<div class="${cls.join(' ')}" data-date="${ds}">${day}${mark}</div>`;
+  }
+  $('#cal-grid').innerHTML = html;
+  $$('#cal-grid .cal-cell.has').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      const list = state.entries.filter(e=>e.date===c.dataset.date);
+      if(list.length===1) openEntry(list[0].id);
+      else if(list.length>1){
+        // multiple — switch to list with search by date
+        state.search = c.dataset.date;
+        $('#search-input').value = c.dataset.date;
+        switchTab('list'); renderList();
+      }
+    });
+  });
+}
+
+// ===== Stats =====
+function renderStats(){
+  const es = state.entries;
+  $('#s-total').textContent = es.length;
+  // streak (consecutive days up to today)
+  const dateSet = new Set(es.map(e=>e.date));
+  let streak = 0;
+  const d = new Date();
+  while(dateSet.has(fmtDate(d))){ streak++; d.setDate(d.getDate()-1); }
+  $('#s-streak').textContent = streak;
+  // lucid
+  const lucidCount = es.filter(e=>e.lucid).length;
+  $('#s-lucid').textContent = lucidCount;
+  $('#s-lucid-rate').textContent = es.length ? `(${Math.round(lucidCount/es.length*100)}%)` : '';
+  // avg words
+  const avg = es.length ? Math.round(es.reduce((a,e)=>a+(e.text||'').length,0)/es.length) : 0;
+  $('#s-words').textContent = avg;
+
+  // top symbols
+  const symCount = {};
+  for(const e of es){
+    const ids = [...new Set(detectSymbols((e.title||'')+' '+(e.text||'')).map(f=>f.id))];
+    ids.forEach(id=>{ symCount[id] = (symCount[id]||0)+1; });
+  }
+  const symTop = Object.entries(symCount).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const symMax = symTop[0]?symTop[0][1]:1;
+  const symEl = $('#s-symbols'), symEmpty = $('#s-symbols-empty');
+  if(symTop.length){
+    symEmpty.style.display='none'; symEl.style.display='flex';
+    symEl.innerHTML = symTop.map(([id,n])=>{
+      const s = SYMBOLS.find(x=>x.id===id);
+      return `<div class="bar-row">
+        <div class="bar-lbl"><span class="ic">${s.ic}</span>${escapeHtml(L(s).n)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(n/symMax*100).toFixed(0)}%"></div></div>
+        <div class="bar-num">${n}</div>
+      </div>`;
+    }).join('');
+  } else { symEmpty.style.display='block'; symEl.style.display='none'; }
+
+  // mood dist
+  const moods = [0,0,0,0,0,0]; // index 1..5
+  for(const e of es){ if(e.mood>=1 && e.mood<=5) moods[e.mood]++; }
+  const moodMax = Math.max(1, ...moods.slice(1));
+  $('#s-moods').innerHTML = [1,2,3,4,5].map(i=>{
+    const h = (moods[i]/moodMax*100).toFixed(0);
+    return `<div class="mood-bar">
+      <div class="col" style="height:${h}%"></div>
+      <div class="e">${MOOD_E[i]}</div>
+      <div class="n">${moods[i]}</div>
+    </div>`;
+  }).join('');
+
+  // top tags
+  const tagCount = {};
+  for(const e of es) (e.tags||[]).forEach(tg=>{ tagCount[tg] = (tagCount[tg]||0)+1; });
+  const tagTop = Object.entries(tagCount).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const tagMax = tagTop[0]?tagTop[0][1]:1;
+  const tagEl = $('#s-tags'), tagEmpty = $('#s-tags-empty');
+  if(tagTop.length){
+    tagEmpty.style.display='none'; tagEl.style.display='flex';
+    tagEl.innerHTML = tagTop.map(([k,n])=>`<div class="bar-row">
+      <div class="bar-lbl">#${escapeHtml(k)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(n/tagMax*100).toFixed(0)}%"></div></div>
+      <div class="bar-num">${n}</div>
+    </div>`).join('');
+  } else { tagEmpty.style.display='block'; tagEl.style.display='none'; }
+}
+
+// ===== Modal helpers =====
+function openModal(sel){ $(sel).classList.add('show'); document.body.style.overflow='hidden'; }
+function closeModal(sel){ $(sel).classList.remove('show'); document.body.style.overflow=''; }
+
+// ===== Symbol dictionary modal =====
+function openDictionary(){
+  $('#dict-search').value=''; $('#dict-detail').innerHTML='';
+  renderDictGrid('');
+  openModal('#dict-modal');
+}
+function renderDictGrid(q){
+  const ql = (q||'').toLowerCase();
+  const items = SYMBOLS.filter(s=>{
+    if(!ql) return true;
+    const all = (s.jp.n+s.en.n+s.jp.m+s.en.m+(s.p.jp||[]).join(' ')+(s.p.en||[]).join(' ')).toLowerCase();
+    return all.includes(ql);
+  });
+  $('#dict-grid').innerHTML = items.map(s=>`<div class="dict-item" data-id="${s.id}">
+    <div class="ic">${s.ic}</div>
+    <div class="nm">${escapeHtml(L(s).n)}</div>
+    <div class="en">${escapeHtml(state.lang==='ja'?s.en.n:s.jp.n)}</div>
+  </div>`).join('');
+  $$('#dict-grid .dict-item').forEach(el=>el.addEventListener('click',()=>showDictDetail(el.dataset.id)));
+}
+function showDictDetail(id){
+  const s = SYMBOLS.find(x=>x.id===id);
+  if(!s) return;
+  $('#dict-detail').innerHTML = `<div class="sym-card" style="background:rgba(251,191,36,0.08);border-color:rgba(251,191,36,0.4)">
+    <div class="sym-card-head">
+      <span class="sym-card-ic">${s.ic}</span>
+      <span class="sym-card-name" style="color:var(--gold)">${escapeHtml(L(s).n)}</span>
+    </div>
+    <div class="sym-card-mean">${escapeHtml(L(s).m)}</div>
+  </div>`;
+  if(!$('#dict-modal').classList.contains('show')) openModal('#dict-modal');
+  $('#dict-detail').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ===== Voice input =====
+let recognition = null, recognizing = false, recBaseText = '';
+function setupMic(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    $('#mic-btn').disabled = true;
+    $('#mic-hint').textContent = t('micUnsupported');
+    return;
+  }
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = state.lang==='ja' ? 'ja-JP' : 'en-US';
+  recognition.onresult = (ev)=>{
+    let interim = '', finalT = '';
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const r = ev.results[i];
+      if(r.isFinal) finalT += r[0].transcript;
+      else interim += r[0].transcript;
+    }
+    $('#r-text').value = (recBaseText + finalT + interim).trim();
+    if(finalT) recBaseText += finalT;
+    updateLivePreview();
+  };
+  recognition.onend = ()=>{ if(recognizing){ try{recognition.start()}catch(e){} } };
+  recognition.onerror = (e)=>{ console.warn('rec err',e); stopMic(); };
+}
+function startMic(){
+  if(!recognition) return;
+  recognizing = true;
+  recBaseText = $('#r-text').value ? $('#r-text').value + ' ' : '';
+  recognition.lang = state.lang==='ja' ? 'ja-JP' : 'en-US';
+  try{ recognition.start(); }catch(e){}
+  $('#mic-btn').classList.add('recording');
+  $('#mic-hint').textContent = t('micRecording');
+}
+function stopMic(){
+  recognizing = false;
+  try{ recognition && recognition.stop(); }catch(e){}
+  $('#mic-btn').classList.remove('recording');
+  $('#mic-hint').textContent = t('micHint');
+}
+
+// ===== Export / import / clear =====
+function doExport(){
+  const blob = new Blob([JSON.stringify({app:'yume-techou',v:1,exported:new Date().toISOString(),entries:state.entries},null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `yume-techou-${fmtDate(new Date())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+function doImport(file){
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const d = JSON.parse(reader.result);
+      const arr = Array.isArray(d) ? d : (d.entries || []);
+      if(!Array.isArray(arr)) throw new Error('bad shape');
+      // merge: skip duplicates by id, prefer newer
+      const existing = new Map(state.entries.map(e=>[e.id,e]));
+      let added = 0;
+      for(const e of arr){
+        if(!e || !e.id || !e.date) continue;
+        if(!existing.has(e.id) || (e.updatedAt||0) > (existing.get(e.id).updatedAt||0)){
+          existing.set(e.id, e); added++;
+        }
+      }
+      state.entries = [...existing.values()];
+      save();
+      renderList(); renderCalendar(); renderStats();
+      toast(added + t('importDone'));
+    }catch(e){
+      console.warn(e); toast(t('importFail'));
+    }
+  };
+  reader.readAsText(file);
+}
+function doClear(){
+  if(confirm(t('confirmClear'))){
+    state.entries = []; save();
+    renderList(); renderCalendar(); renderStats();
+    toast(t('deleted'));
+  }
+}
+
+// ===== Tabs =====
+function switchTab(name){
+  $$('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  $$('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ===== Init / events =====
+function init(){
+  load();
+  // lang switch
+  $$('.lang-btn').forEach(b=>b.addEventListener('click', ()=>{
+    state.lang = b.dataset.lang;
+    localStorage.setItem(LANG_KEY, state.lang);
+    if(recognition) recognition.lang = state.lang==='ja' ? 'ja-JP' : 'en-US';
+    applyLang();
+  }));
+  // tabs
+  $$('.tab').forEach(t=>t.addEventListener('click', ()=>switchTab(t.dataset.tab)));
+  // record events
+  $('#r-date').addEventListener('change', ()=>{ $$('.quick-date button').forEach(b=>b.classList.remove('active')); });
+  $$('.quick-date button').forEach(b=>b.addEventListener('click', ()=>setQuickDate(b.dataset.quick)));
+  $$('#r-mood .mood').forEach(m=>m.addEventListener('click', ()=>{
+    state.mood = parseInt(m.dataset.m);
+    $$('#r-mood .mood').forEach(x=>x.classList.toggle('active', x===m));
+  }));
+  $('#f-lucid').addEventListener('click', ()=>{
+    state.lucid = !state.lucid; $('#f-lucid').classList.toggle('on', state.lucid);
+  });
+  $('#f-recur').addEventListener('click', ()=>{
+    state.recur = !state.recur; $('#f-recur').classList.toggle('on', state.recur);
+  });
+  $('#tag-add').addEventListener('click', addTagFromInput);
+  $('#tag-input').addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); addTagFromInput(); }
+  });
+  $('#r-text').addEventListener('input', updateLivePreview);
+  $('#r-title').addEventListener('input', updateLivePreview);
+  $('#save-btn').addEventListener('click', saveEntry);
+
+  $('#mic-btn').addEventListener('click', ()=>{
+    if(!recognition) return;
+    if(recognizing) stopMic(); else startMic();
+  });
+  $('#open-dict').addEventListener('click', openDictionary);
+
+  // list
+  $('#search-input').addEventListener('input', e=>{ state.search = e.target.value.trim(); renderList(); });
+  $$('.filter').forEach(f=>f.addEventListener('click', ()=>{
+    state.filter = f.dataset.filter;
+    $$('.filter').forEach(x=>x.classList.toggle('on', x===f));
+    renderList();
+  }));
+  $('.filter[data-filter="all"]').classList.add('on');
+
+  // calendar
+  $('#cal-prev').addEventListener('click', ()=>{ state.calDate.setMonth(state.calDate.getMonth()-1); renderCalendar(); });
+  $('#cal-next').addEventListener('click', ()=>{ state.calDate.setMonth(state.calDate.getMonth()+1); renderCalendar(); });
+
+  // stats
+  $('#btn-export').addEventListener('click', doExport);
+  $('#btn-import').addEventListener('click', ()=>$('#import-file').click());
+  $('#import-file').addEventListener('change', e=>{ if(e.target.files[0]) doImport(e.target.files[0]); e.target.value=''; });
+  $('#btn-clear').addEventListener('click', doClear);
+
+  // modals
+  $$('[data-close]').forEach(b=>b.addEventListener('click', ()=>{
+    $$('.modal-bg.show').forEach(m=>closeModal('#'+m.id));
+  }));
+  $$('.modal-bg').forEach(bg=>bg.addEventListener('click', e=>{
+    if(e.target===bg) closeModal('#'+bg.id);
+  }));
+  $('#dict-search').addEventListener('input', e=>renderDictGrid(e.target.value));
+
+  // init form
+  resetForm();
+  setupMic();
+  applyLang();
+  renderList(); renderCalendar(); renderStats();
+}
+
+function addTagFromInput(){
+  const v = $('#tag-input').value.trim();
+  if(!v) return;
+  // split on commas / 、
+  const parts = v.split(/[,、,]+/).map(s=>s.trim()).filter(Boolean);
+  for(const p of parts){ if(!state.tags.includes(p)) state.tags.push(p); }
+  $('#tag-input').value = '';
+  renderTags();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
